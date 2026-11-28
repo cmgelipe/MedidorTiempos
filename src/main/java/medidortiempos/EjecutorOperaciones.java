@@ -156,10 +156,11 @@ final class EjecutorOperaciones {
 
     /**
      * Nombres de colecciones de {@code db} que comparten el prefijo de fragmento
-     * (mismo esquema "<prefijo>_<número>"), sin importar el número exacto.
+     * (mismo esquema "<prefijo>_<número>[_<número>...]"), sin importar cuántos
+     * segmentos numéricos tenga el sufijo (ej. "_1" o "_1_1").
      */
     static List<String> coleccionesConPrefijo(MongoDatabase db, String prefijo) {
-        Pattern patron = Pattern.compile("^" + Pattern.quote(prefijo) + "_\\d+$");
+        Pattern patron = Pattern.compile("^" + Pattern.quote(prefijo) + "(_\\d+)+$");
         List<String> resultado = new ArrayList<>();
         for (String nombre : db.listCollectionNames()) {
             if (patron.matcher(nombre).matches()) {
