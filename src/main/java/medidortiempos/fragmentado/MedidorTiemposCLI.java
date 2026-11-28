@@ -31,14 +31,21 @@ public class MedidorTiemposCLI {
         try (Conexiones conexiones = new Conexiones(); RegistroCsv csv = new RegistroCsv(cfg.csvSalida)) {
             Object ejecutorHandle;
             if (cfg.esFragmentado()) {
-                EsquemaMySQL esquema = EsquemaMySQL.cargar(cfg);
+                EsquemaMySQL esquema = cfg.usaArchivoEsquema()
+                        ? EsquemaMySQL.cargarDesdeArchivo(cfg.esquemaArchivo)
+                        : EsquemaMySQL.cargar(cfg);
                 ejecutorHandle = new EjecutorFragmentado(esquema, conexiones);
             } else {
                 // Centralizado = una sola copia de los datos, en el sitio
                 // origen; un sitio remoto (sitioLocal != origen) cruza la
                 // red para llegar a ella, igual que cruzaría para llegar a
                 // cualquier fragmento remoto en el modo fragmentado.
-                SitioConexion origenConexion = sitioConexion(cfg, cfg.origen);
+                // Fase 7, parte 3: con esquemaArchivo, la conexión del
+                // origen también sale de ese archivo (nunca de MySQL
+                // remoto).
+                SitioConexion origenConexion = cfg.usaArchivoEsquema()
+                        ? EsquemaMySQL.cargarDesdeArchivo(cfg.esquemaArchivo).sitioConexion(cfg.origen)
+                        : sitioConexion(cfg, cfg.origen);
                 MongoDatabase db = conexiones.db(origenConexion);
                 ejecutorHandle = new EjecutorCentralizado(db, cfg.coleccionOriginal, "fs");
             }
