@@ -90,6 +90,43 @@ public class EsquemaMySQL {
         Files.writeString(destino, raiz.toJson(), StandardCharsets.UTF_8);
     }
 
+    /**
+     * Fase 8, parte 0.7: exporta SOLO las conexiones de {@code sitio_conexion}
+     * para {@code cfg.nombreBD} (mismo formato que {@link #exportarJSON},
+     * con {@code "atributos": []}), para que el modo centralizado de un
+     * sitio remoto (p.ej. la Ryzen) resuelva su {@code sitioConexion} sin
+     * abrir a la red el MySQL de XAMANA. Se corre en la máquina que sí
+     * puede llegar a ese MySQL (la i9).
+     */
+    public static void exportarConexiones(ConfigMedidor cfg, Path destino) throws SQLException, IOException {
+        EsquemaMySQL esquema = new EsquemaMySQL();
+        try (Connection con = conectar(cfg)) {
+            cargarSitios(con, cfg, esquema);
+        }
+        if (esquema.sitios.isEmpty()) {
+            throw new IllegalStateException("No hay filas en sitio_conexion para " + cfg.nombreBD);
+        }
+        Document raiz = new Document();
+        raiz.put("idTabla", (Integer) null);
+        raiz.put("atributoLlave", (String) null);
+        raiz.put("atributos", new ArrayList<Document>());
+        Document sitiosDoc = new Document();
+        for (Map.Entry<String, SitioConexion> e : esquema.sitios.entrySet()) {
+            SitioConexion s = e.getValue();
+            Document sd = new Document();
+            sd.put("puerto", s.puerto());
+            sd.put("basedatos", s.basedatos());
+            sd.put("usuario", s.usuario());
+            sd.put("password", s.password());
+            sitiosDoc.put(e.getKey(), sd);
+        }
+        raiz.put("sitios", sitiosDoc);
+        if (destino.getParent() != null) {
+            Files.createDirectories(destino.getParent());
+        }
+        Files.writeString(destino, raiz.toJson(), StandardCharsets.UTF_8);
+    }
+
     @SuppressWarnings("unchecked")
     public static EsquemaMySQL cargarDesdeArchivo(Path ruta) throws IOException {
         Document raiz = Document.parse(Files.readString(ruta, StandardCharsets.UTF_8));
@@ -104,6 +141,9 @@ public class EsquemaMySQL {
         }
 
         List<Document> atributos = (List<Document>) raiz.get("atributos");
+        if (atributos == null) {
+            atributos = List.of();
+        }
         for (Document d : atributos) {
             String direccion = d.getString("sitio");
             SitioConexion conexion = esquema.sitios.get(direccion);
@@ -115,9 +155,12 @@ public class EsquemaMySQL {
                     Boolean.TRUE.equals(d.getBoolean("multimedia")), d.getString("gridfsBucket"), conexion);
             esquema.porAtributo.put(info.atributo(), info);
         }
-        if (esquema.porAtributo.isEmpty()) {
-            throw new IllegalStateException("El archivo de esquema " + ruta + " no tiene atributos");
+        if (esquema.sitios.isEmpty()) {
+            throw new IllegalStateException("El archivo de esquema " + ruta + " no tiene \"sitios\"");
         }
+        // "atributos" puede venir vacío (fase 8, parte 0.7): un archivo de
+        // solo conexiones, para que el modo centralizado remoto resuelva
+        // sitioConexion() sin necesitar el esquema fragmentado completo.
         return esquema;
     }
 
