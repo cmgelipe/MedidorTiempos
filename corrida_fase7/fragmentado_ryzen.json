@@ -1,0 +1,11 @@
+{
+  "operacionesPath": "C:/Users/cmgel/Documents/NetBeansProjects/simulador_v4/corrida_fase7/operations_seed20261127.jsonl",
+  "modo": "fragmentado",
+  "sitioLocal": "RyzenPrueba",
+  "origen": "127.0.0.1",
+  "nombreBD": "pancreas_test",
+  "coleccionOriginal": "instances",
+  "esquemaArchivo": "C:/Users/cmgel/Documents/NetBeansProjects/MedidorTiempos/corrida_fase7/esquema_exportado.json",
+  "csvSalida": "C:/Users/cmgel/Documents/NetBeansProjects/MedidorTiempos/corrida_fase7/csv/fragmentado_ryzen.csv",
+  "repeticiones": 2
+}
